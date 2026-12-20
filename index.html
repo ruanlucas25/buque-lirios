@@ -52,7 +52,7 @@ const MAT = { lirio:0, estame:1, rosa:2, folha:3, papel:4, laco:5, asa:6 };
 
 function ponto(x, y, z, cor, material, atraso) {
   const ang = rnd() * Math.PI * 2;
-  const raio = 2.6 + rnd() * 2.6;
+  const raio = 3.4 + rnd() * 3.2;
   dados.push(
     x, y, z,
     Math.cos(ang) * raio, (rnd() - 0.35) * 4.2, Math.sin(ang) * raio,
@@ -247,7 +247,7 @@ function gerarBuque() {
       const polar = (polarGraus + (rnd() - 0.5) * 6) * Math.PI / 180;
       const az = Math.PI * 2 * k / quantidade + (giroGraus + (rnd() - 0.5) * 8) * Math.PI / 180;
       const eixo = [Math.sin(polar) * Math.sin(az), Math.cos(polar), Math.sin(polar) * Math.cos(az)];
-      lirio3d(eixo, rnd() * Math.PI * 2, 0.42 + indice * 0.018);
+      lirio3d(eixo, rnd() * Math.PI * 2, 0.46 + indice * 0.02);
       indice++;
     }
   }
@@ -261,7 +261,7 @@ function gerarBuque() {
     const eixo = [Math.sin(polar) * Math.sin(az), Math.cos(polar), Math.sin(polar) * Math.cos(az)];
     if (eixosRosas.some(e => e[0]*eixo[0] + e[1]*eixo[1] + e[2]*eixo[2] > Math.cos(0.42))) continue;
     eixosRosas.push(eixo);
-    rosa3d(eixo, rnd() * Math.PI * 2, rosas % 3 === 0, 0.48 + rosas * 0.016);
+    rosa3d(eixo, rnd() * Math.PI * 2, rosas % 3 === 0, 0.52 + rosas * 0.018);
     rosas++;
   }
   folhas3d();
@@ -336,7 +336,7 @@ void main(){
     float ang = uTempo * 0.75;
     float ca = cos(-ang), sa = sin(-ang);
     asa = vec3(ca * asa.x + sa * asa.z, asa.y, -sa * asa.x + ca * asa.z);
-    vec3 centro = vec3(cos(ang) * 2.55, 1.35 + sin(uTempo * 1.7) * 0.65, sin(ang) * 2.55);
+    vec3 centro = vec3(cos(ang) * 2.75, 1.15 + sin(uTempo * 1.7) * 0.75, sin(ang) * 2.75);
     pos = centro + asa * 1.45 * surge;
     entra = surge;
   } else {
@@ -460,9 +460,9 @@ function desenhar() {
   const ciclo = tempo % 16;
   const formacao = suaveJS(ciclo / 5.2);
   let zoom = 1;
-  if (ciclo > 6 && ciclo <= 9.5) zoom = 1 + (ciclo - 6) / 3.5 * 1.3;
-  else if (ciclo > 9.5 && ciclo <= 12) zoom = 2.3;
-  else if (ciclo > 12 && ciclo <= 14.5) zoom = 2.3 - (ciclo - 12) / 2.5 * 1.3;
+  if (ciclo > 6.5 && ciclo <= 9) zoom = 1 + (ciclo - 6.5) / 2.5 * 0.45;
+  else if (ciclo > 9 && ciclo <= 11) zoom = 1.45;
+  else if (ciclo > 11 && ciclo <= 13.5) zoom = 1.45 - (ciclo - 11) / 2.5 * 0.45;
 
   gl.clearColor(0.02, 0.02, 0.02, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
