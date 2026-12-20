@@ -90,7 +90,7 @@ function lirio3d(eixo, giro, atraso) {
   const branco = [1.0, 0.95, 0.97], rosa = [0.98, 0.38, 0.66], forte = [0.84, 0.05, 0.39];
   for (let p = 0; p < 6; p++) {
     const angPetala = giro + p * Math.PI / 3;
-    const NS = 26, NU = 13;
+    const NS = 34, NU = 17;
     for (let i = 0; i < NS; i++) {
       const s = i / (NS - 1);
       for (let j = 0; j < NU; j++) {
@@ -131,7 +131,7 @@ function rosa3d(eixo, giro, creme, atraso) {
   const escuro = creme ? [0.57, 0.38, 0.22] : [0.50, 0.13, 0.20];
   for (let camada = 0; camada < 17; camada++) {
     const q = camada / 16;
-    const NS = 14, NU = 16;
+    const NS = 18, NU = 20;
     for (let i = 0; i < NS; i++) {
       const s = 0.25 + 0.75 * (i / (NS - 1));
       for (let j = 0; j < NU; j++) {
@@ -158,9 +158,9 @@ function folhas3d() {
     const quadro = base(eixo);
     const origem = [CENTRO[0] + eixo[0]*1.45, CENTRO[1] + eixo[1]*1.45, CENTRO[2] + eixo[2]*1.45];
     const comprimento = 0.95 + rnd() * 0.3;
-    for (let a = 0; a < 22; a++) {
+    for (let a = 0; a < 30; a++) {
       const s = a / 21;
-      for (let b = 0; b < 7; b++) {
+      for (let b = 0; b < 9; b++) {
         const u = b / 6 * 2 - 1;
         const largura = 0.17 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.8)), 0.8);
         const local = [u * largura, comprimento * s, -0.22 * s * s];
@@ -180,7 +180,7 @@ function papel3d() {
   for (let camada = 0; camada < 2; camada++) {
     const cantos = camada === 0 ? 5 : 6;
     const giro = camada === 0 ? 0.2 : 0.75;
-    const NA = 220, NS = 46;
+    const NA = 300, NS = 60;
     for (let i = 0; i < NS; i++) {
       const t = i / (NS - 1) * (perfil.length - 1);
       const k = Math.min(perfil.length - 2, Math.floor(t));
@@ -358,7 +358,7 @@ void main(){
 
   float distancia = 11.5;
   float perspectiva = distancia / (distancia - pos.z);
-  vec2 tela = vec2(pos.x / uAspecto, pos.y + 0.55) * 0.30 * perspectiva * uZoom;
+  vec2 tela = vec2(pos.x / uAspecto, pos.y + 0.55) * 0.345 * perspectiva * uZoom;
   gl_Position = vec4(tela, 0.0, 1.0);
   gl_PointSize = uTamanho * perspectiva * uZoom * (0.7 + 0.5 * entra);
   vCor = aCor;
@@ -379,7 +379,7 @@ void main(){
                  (vMaterial + gl_PointCoord.y) / 7.0);
   float letra = texture2D(uAtlas, uv).r;
   if (letra < 0.08) discard;
-  gl_FragColor = vec4(vCor * vBrilho * 1.25, letra);
+  gl_FragColor = vec4(vCor * vBrilho * 1.45, letra);
 }`;
 
 function compilar(tipo, src) {
@@ -471,7 +471,7 @@ function desenhar() {
   gl.uniform1f(uni.uFormacao, formacao);
   gl.uniform1f(uni.uZoom, zoom);
   gl.uniform1f(uni.uAspecto, W / H);
-  gl.uniform1f(uni.uTamanho, Math.max(9, Math.min(W, H) * 0.030) * DPR);
+  gl.uniform1f(uni.uTamanho, Math.max(10, Math.min(W, H) * 0.034) * DPR);
   gl.drawArrays(gl.POINTS, 0, totalPontos);
 
   hctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -481,16 +481,6 @@ function desenhar() {
     fps = Math.round(quadros * 1000 / (performance.now() - ultimoFps));
     quadros = 0; ultimoFps = performance.now();
   }
-  hctx.font = "14px monospace";
-  hctx.fillStyle = "#ff96aa";
-  hctx.textAlign = "right";
-  hctx.fillText("● t " + ciclo.toFixed(2).padStart(5, "0") + "s", W - 14, 22);
-  hctx.textAlign = "left";
-  hctx.fillStyle = "#bebebe";
-  hctx.fillText("points " + totalPontos + "   scene " +
-    (ciclo < 5.2 ? "gather" : ciclo < 12 ? "bloom" : "glow"), 14, H * 0.655);
-  hctx.textAlign = "right";
-  hctx.fillText("$ py buque.py\nrunning " + fps + " fps", W - 14, H * 0.655);
 
   const base = H * 0.68;
   hctx.fillStyle = "#000";
@@ -502,11 +492,9 @@ function desenhar() {
     const y = base + 30 + i * 24 - deslocamento;
     if (y < base + 18 || y > H - 8) continue;
     const linha = codigo[i % codigo.length];
-    hctx.fillStyle = "#737387";
-    hctx.fillText(String(315 + (i % codigo.length)), 16, y);
     hctx.fillStyle = linha.includes("carinho") ? "#ffafc8"
       : /^\s*(def|for|while|return)/.test(linha) ? "#a0cdff" : "#d2d2e1";
-    hctx.fillText(linha, 62, y);
+    hctx.fillText(linha, 16, y);
   }
   requestAnimationFrame(desenhar);
 }
