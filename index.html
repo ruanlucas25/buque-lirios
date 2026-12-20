@@ -328,7 +328,7 @@ void main(){
 
   if (aMaterial > 5.5) {
     // borboleta: surge quando o buque esta quase pronto e voa em volta
-    float surge = suave((uCiclo - 4.2) / 1.2);
+    float surge = suave((uCiclo - 5.2) / 1.5);
     float bater = sin(uTempo * 17.0) * 0.95;
     vec3 asa = aAlvo;
     asa.z += abs(asa.x) * bater;
@@ -341,7 +341,7 @@ void main(){
     entra = surge;
   } else {
     // desabrochar: flores abrem pra fora do centro
-    float desabrocha = suave((uCiclo - 3.0) / 7.0);
+    float desabrocha = suave((uCiclo - 4.0) / 9.0);
     if (aAlvo.y > 0.1) {
       vec3 centro = vec3(0.0, 0.55, 0.0);
       pos = centro + (pos - centro) * (0.72 + 0.28 * desabrocha);
@@ -457,12 +457,12 @@ let quadros = 0, fps = 60, ultimoFps = performance.now();
 
 function desenhar() {
   const tempo = (performance.now() - inicio) / 1000;
-  const ciclo = tempo % 16;
-  const formacao = suaveJS(ciclo / 5.2);
+  const ciclo = tempo % 20;
+  const formacao = suaveJS(ciclo / 6.5);
   let zoom = 1;
-  if (ciclo > 6.5 && ciclo <= 9) zoom = 1 + (ciclo - 6.5) / 2.5 * 0.45;
-  else if (ciclo > 9 && ciclo <= 11) zoom = 1.45;
-  else if (ciclo > 11 && ciclo <= 13.5) zoom = 1.45 - (ciclo - 11) / 2.5 * 0.45;
+  if (ciclo > 8 && ciclo <= 11.5) zoom = 1 + (ciclo - 8) / 3.5 * 0.45;
+  else if (ciclo > 11.5 && ciclo <= 14) zoom = 1.45;
+  else if (ciclo > 14 && ciclo <= 17.5) zoom = 1.45 - (ciclo - 14) / 3.5 * 0.45;
 
   gl.clearColor(0.02, 0.02, 0.02, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
