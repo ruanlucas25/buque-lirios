@@ -283,7 +283,7 @@ const totalPontos = pontos.length / 12;
 // ---------------- atlas de letrinhas ----------------
 function criarAtlas() {
   const linhas = ["~;lily()bloom{}", "ij01", "(;)rose(){}", ";,leaf;leaf()",
-                  ":;wrap=paper[]=", "=-bow()ribbon[]", "\\/fly()morpho{}"];
+                  ":;wrap=paper[]=", "=-bow()ribbon[]", "\\/fly()morpho{}", "estrela"];
   const celula = 32;
   const atlas = document.createElement("canvas");
   atlas.width = celula * 8;
@@ -295,7 +295,21 @@ function criarAtlas() {
   g.font = "bold 15px monospace";
   g.textAlign = "center";
   g.textBaseline = "middle";
+  // ultima linha: estrelas de 5 pontas desenhadas
+  for (let x = 0; x < 8; x++) {
+    const cx = x * celula + celula / 2, cy = 7 * celula + celula / 2;
+    g.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const raio = k % 2 === 0 ? 13 : 5.5;
+      const ang = -Math.PI / 2 + k * Math.PI / 5;
+      const px = cx + Math.cos(ang) * raio, py = cy + Math.sin(ang) * raio;
+      if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fill();
+  }
   linhas.forEach((linha, y) => {
+    if (y === 7) return;
     for (let x = 0; x < 8; x++) {
       const trecho = linha.substr((x * 2) % Math.max(1, linha.length - 1), 2);
       g.fillText(trecho, x * celula + celula / 2, y * celula + celula / 2);
@@ -337,7 +351,7 @@ void main(){
   if (aMaterial > 7.5) {
     pos = aAlvo;
     // quando o buque surge todo, as estrelas comecam a cair
-    float queda = max(0.0, uCiclo - 6.5);
+    float queda = max(0.0, uCiclo - 10.0);
     pos.y = mod(aAlvo.y + 2.6 - queda * (1.15 + 0.65 * fract(aFase)), 6.4) - 2.6;
     pos.x += sin(uTempo * 0.9 + aFase) * 0.12;
     entra = 1.0;
@@ -377,10 +391,10 @@ void main(){
   gl_PointSize = uTamanho * perspectiva * uZoom * (0.7 + 0.5 * entra);
   if (aMaterial > 7.5) gl_PointSize *= 1.7;
   vCor = aCor;
-  vMaterial = min(aMaterial, 6.0);
+  vMaterial = aMaterial > 7.5 ? 7.0 : min(aMaterial, 6.0);
   vFase = aFase;
   vBrilho = (0.78 + 0.22 * sin(uTempo * 2.4 + aFase)) * entra;
-  if (aMaterial > 7.5) vBrilho = 0.85 + 0.6 * abs(sin(uTempo * 2.6 + aFase * 3.0));
+  if (aMaterial > 7.5) vBrilho = suave((uCiclo - 9.5) / 1.0) * (0.85 + 0.6 * abs(sin(uTempo * 2.6 + aFase * 3.0)));
 }`;
 const fragSrc = `
 precision mediump float;
@@ -392,7 +406,7 @@ varying float vFase;
 void main(){
   float coluna = floor(mod(vFase * 7.0, 8.0));
   vec2 uv = vec2((coluna + gl_PointCoord.x) / 8.0,
-                 (vMaterial + gl_PointCoord.y) / 7.0);
+                 (vMaterial + gl_PointCoord.y) / 8.0);
   float letra = texture2D(uAtlas, uv).r;
   if (letra < 0.08) discard;
   gl_FragColor = vec4(vCor * vBrilho * 1.45, letra);
