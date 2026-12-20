@@ -87,7 +87,7 @@ const CENTRO = [0, 0.55, 0];
 function lirio3d(eixo, giro, atraso) {
   const quadro = base(eixo);
   const origem = [CENTRO[0] + eixo[0]*1.55, CENTRO[1] + eixo[1]*1.55, CENTRO[2] + eixo[2]*1.55];
-  const branco = [1.0, 0.95, 0.97], rosa = [0.98, 0.38, 0.66], forte = [0.84, 0.05, 0.39];
+  const branco = [1.0, 0.98, 0.99], rosa = [0.99, 0.55, 0.78], forte = [0.85, 0.08, 0.42];
   for (let p = 0; p < 6; p++) {
     const angPetala = giro + p * Math.PI / 3;
     const NS = 34, NU = 17;
@@ -95,16 +95,16 @@ function lirio3d(eixo, giro, atraso) {
       const s = i / (NS - 1);
       for (let j = 0; j < NU; j++) {
         const u = j / (NU - 1) * 2 - 1;
-        const largura = 0.40 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.8)), 0.8);
-        const alcance = 1.22 * s;
+        const largura = 0.27 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.8)), 0.8);
+        const alcance = 1.08 * s;
         const abre = 0.32 + 0.68 * s;
         const local = [
           Math.cos(angPetala) * alcance * abre - Math.sin(angPetala) * u * largura,
           0.55 * (1 - s) + 0.30 * Math.sin(s * Math.PI) - 0.38 * s * s - 0.10 * u * u,
           Math.sin(angPetala) * alcance * abre + Math.cos(angPetala) * u * largura
         ];
-        let cor = corMix(branco, rosa, Math.pow(s, 0.7));
-        cor = corMix(cor, forte, Math.abs(u) * 0.35 + Math.max(0, s - 0.8) * 1.4);
+        let cor = corMix(branco, rosa, Math.pow(s, 1.4) * 0.85);
+        cor = corMix(cor, forte, Math.pow(Math.abs(u), 3) * 0.55 + Math.max(0, s - 0.82) * 2.2);
         if (rnd() < 0.05) cor = [0.48, 0.0, 0.17]; // pintinhas
         const pos = transformar(origem, quadro, local);
         ponto(pos[0], pos[1], pos[2], cor, MAT.lirio, atraso);
@@ -127,8 +127,8 @@ function lirio3d(eixo, giro, atraso) {
 function rosa3d(eixo, giro, creme, atraso) {
   const quadro = base(eixo);
   const origem = [CENTRO[0] + eixo[0]*1.58, CENTRO[1] + eixo[1]*1.58, CENTRO[2] + eixo[2]*1.58];
-  const claro = creme ? [0.98, 0.90, 0.74] : [0.96, 0.59, 0.59];
-  const escuro = creme ? [0.57, 0.38, 0.22] : [0.50, 0.13, 0.20];
+  const claro = creme ? [1.0, 0.94, 0.80] : [0.99, 0.72, 0.72];
+  const escuro = creme ? [0.45, 0.28, 0.14] : [0.38, 0.05, 0.14];
   for (let camada = 0; camada < 17; camada++) {
     const q = camada / 16;
     const NS = 18, NU = 20;
@@ -151,8 +151,8 @@ function rosa3d(eixo, giro, creme, atraso) {
 }
 
 function folhas3d() {
-  for (let i = 0; i < 26; i++) {
-    const az = (i + rnd() * 0.6) / 26 * Math.PI * 2;
+  for (let i = 0; i < 16; i++) {
+    const az = (i + rnd() * 0.6) / 16 * Math.PI * 2;
     const polar = (58 + rnd() * 28) * Math.PI / 180;
     const eixo = [Math.sin(polar) * Math.sin(az), Math.cos(polar), Math.sin(polar) * Math.cos(az)];
     const quadro = base(eixo);
@@ -164,7 +164,7 @@ function folhas3d() {
         const u = b / 6 * 2 - 1;
         const largura = 0.17 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.8)), 0.8);
         const local = [u * largura, comprimento * s, -0.22 * s * s];
-        const cor = corMix([0.06, 0.18, 0.10], [0.41, 0.62, 0.29], 0.3 + 0.5 * s);
+        const cor = corMix([0.04, 0.13, 0.07], [0.25, 0.45, 0.20], 0.3 + 0.5 * s);
         const pos = transformar(origem, quadro, local);
         ponto(pos[0], pos[1], pos[2], cor, MAT.folha, 0.30);
       }
@@ -358,7 +358,7 @@ void main(){
 
   float distancia = 11.5;
   float perspectiva = distancia / (distancia - pos.z);
-  vec2 tela = vec2(pos.x / uAspecto, pos.y + 0.55) * 0.265 * perspectiva * uZoom;
+  vec2 tela = vec2(pos.x / uAspecto, pos.y + 0.55) * 0.235 * perspectiva * uZoom;
   gl_Position = vec4(tela, 0.0, 1.0);
   gl_PointSize = uTamanho * perspectiva * uZoom * (0.7 + 0.5 * entra);
   vCor = aCor;
@@ -460,9 +460,9 @@ function desenhar() {
   const ciclo = tempo % 20;
   const formacao = suaveJS(ciclo / 6.5);
   let zoom = 1;
-  if (ciclo > 8 && ciclo <= 11.5) zoom = 1 + (ciclo - 8) / 3.5 * 0.45;
-  else if (ciclo > 11.5 && ciclo <= 14) zoom = 1.45;
-  else if (ciclo > 14 && ciclo <= 17.5) zoom = 1.45 - (ciclo - 14) / 3.5 * 0.45;
+  if (ciclo > 8 && ciclo <= 11.5) zoom = 1 + (ciclo - 8) / 3.5 * 0.22;
+  else if (ciclo > 11.5 && ciclo <= 14) zoom = 1.22;
+  else if (ciclo > 14 && ciclo <= 17.5) zoom = 1.22 - (ciclo - 14) / 3.5 * 0.22;
 
   gl.clearColor(0.02, 0.02, 0.02, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
