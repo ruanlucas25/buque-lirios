@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Buque de Lirios - POCO X8 Pro</title>
+<title>Buque de Lirios 3D - POCO X8 Pro</title>
 <style>
   html, body { margin:0; padding:0; background:#050505; overflow:hidden; }
   canvas { position:fixed; inset:0; display:block; }
@@ -15,17 +15,16 @@
 <canvas id="hud"></canvas>
 <script>
 "use strict";
-// Buque de lirios em alta qualidade pro POCO X8 Pro.
-// Inspirado no estilo do video de referencia, reescrito em WebGL:
-// dezenas de milhares de pontos desenhados pela placa de video,
-// formacao com giro, desabrochar, borboletas morpho azuis,
+// Buque de lirios 3D de letrinhas, no mesmo estilo do video de referencia,
+// reescrito do zero em WebGL pro POCO X8 Pro:
+// nuvem de pontos 3D girando, lirios e rosas desabrochando,
+// papel com dobras, laco, borboleta morpho azul,
 // zoom no lirio e codigo rolando embaixo.
 
 const glCanvas = document.getElementById("gl");
 const hud = document.getElementById("hud");
 const hctx = hud.getContext("2d");
 const gl = glCanvas.getContext("webgl", { antialias:false, alpha:false });
-
 let W = 0, H = 0, DPR = 1;
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -41,215 +40,343 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
-// ---------- desenho detalhado do buque (amostrado em pontos) ----------
-function petala(g, tamanho, cor) {
-  g.fillStyle = cor;
-  g.strokeStyle = "rgba(255,242,248,0.9)";
-  g.lineWidth = 2;
-  g.beginPath();
-  g.moveTo(0, 0);
-  g.bezierCurveTo(tamanho*0.35, -tamanho*0.36, tamanho*0.88, -tamanho*0.32, tamanho, 0);
-  g.bezierCurveTo(tamanho*0.88, tamanho*0.32, tamanho*0.35, tamanho*0.36, 0, 0);
-  g.fill(); g.stroke();
-  g.strokeStyle = "rgba(190,40,105,0.9)";
-  g.beginPath(); g.moveTo(0,0); g.lineTo(tamanho*0.84, 0); g.stroke();
+// ---------------- geracao da nuvem de pontos 3D ----------------
+const dados = [];
+let seed = 4;
+function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+function mix(a, b, t) { return a + (b - a) * t; }
+function corMix(c1, c2, t) {
+  return [mix(c1[0], c2[0], t), mix(c1[1], c2[1], t), mix(c1[2], c2[2], t)];
 }
+const MAT = { lirio:0, estame:1, rosa:2, folha:3, papel:4, laco:5, asa:6 };
 
-function lirio(g, x, y, tamanho, giro) {
-  g.save(); g.translate(x, y);
-  for (let i = 0; i < 6; i++) {
-    g.save();
-    g.rotate(giro + i * Math.PI / 3);
-    petala(g, tamanho, i % 2 === 0 ? "#f562a8" : "#fca5c8");
-    g.restore();
+function ponto(x, y, z, cor, material, atraso) {
+  const ang = rnd() * Math.PI * 2;
+  const raio = 2.6 + rnd() * 2.6;
+  dados.push(
+    x, y, z,
+    Math.cos(ang) * raio, (rnd() - 0.35) * 4.2, Math.sin(ang) * raio,
+    cor[0], cor[1], cor[2],
+    material,
+    atraso + rnd() * 0.08,
+    rnd() * Math.PI * 2
+  );
+}
+function normalizar(v) {
+  const n = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0]/n, v[1]/n, v[2]/n];
+}
+function cruz(a, b) {
+  return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+}
+function base(eixo) {
+  const ref = Math.abs(eixo[1]) > 0.9 ? [0,0,1] : [0,1,0];
+  const lado = normalizar(cruz(ref, eixo));
+  const outro = cruz(lado, eixo);
+  return [lado, eixo, outro];
+}
+function transformar(origem, quadro, local) {
+  return [
+    origem[0] + local[0]*quadro[0][0] + local[1]*quadro[1][0] + local[2]*quadro[2][0],
+    origem[1] + local[0]*quadro[0][1] + local[1]*quadro[1][1] + local[2]*quadro[2][1],
+    origem[2] + local[0]*quadro[0][2] + local[1]*quadro[1][2] + local[2]*quadro[2][2]
+  ];
+}
+const CENTRO = [0, 0.55, 0];
+
+function lirio3d(eixo, giro, atraso) {
+  const quadro = base(eixo);
+  const origem = [CENTRO[0] + eixo[0]*1.55, CENTRO[1] + eixo[1]*1.55, CENTRO[2] + eixo[2]*1.55];
+  const branco = [1.0, 0.95, 0.97], rosa = [0.98, 0.38, 0.66], forte = [0.84, 0.05, 0.39];
+  for (let p = 0; p < 6; p++) {
+    const angPetala = giro + p * Math.PI / 3;
+    const NS = 26, NU = 13;
+    for (let i = 0; i < NS; i++) {
+      const s = i / (NS - 1);
+      for (let j = 0; j < NU; j++) {
+        const u = j / (NU - 1) * 2 - 1;
+        const largura = 0.40 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.8)), 0.8);
+        const alcance = 1.22 * s;
+        const abre = 0.32 + 0.68 * s;
+        const local = [
+          Math.cos(angPetala) * alcance * abre - Math.sin(angPetala) * u * largura,
+          0.55 * (1 - s) + 0.30 * Math.sin(s * Math.PI) - 0.38 * s * s - 0.10 * u * u,
+          Math.sin(angPetala) * alcance * abre + Math.cos(angPetala) * u * largura
+        ];
+        let cor = corMix(branco, rosa, Math.pow(s, 0.7));
+        cor = corMix(cor, forte, Math.abs(u) * 0.35 + Math.max(0, s - 0.8) * 1.4);
+        if (rnd() < 0.05) cor = [0.48, 0.0, 0.17]; // pintinhas
+        const pos = transformar(origem, quadro, local);
+        ponto(pos[0], pos[1], pos[2], cor, MAT.lirio, atraso);
+      }
+    }
   }
-  g.fillStyle = "rgba(122,0,44,0.85)";
-  let seed = 11;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let i = 0; i < 46; i++) {
-    const a = rnd() * Math.PI * 2, r = tamanho * (0.2 + rnd() * 0.62);
-    g.beginPath(); g.arc(Math.cos(a)*r, Math.sin(a)*r, 3.2, 0, 7); g.fill();
-  }
+  // estames
   for (let i = 0; i < 6; i++) {
     const a = giro + i * Math.PI / 3 + 0.5;
-    const px = Math.cos(a) * tamanho * 0.44, py = Math.sin(a) * tamanho * 0.44;
-    g.strokeStyle = "#e0e2ac"; g.lineWidth = 4;
-    g.beginPath(); g.moveTo(0,0); g.lineTo(px, py); g.stroke();
-    g.fillStyle = "#a43c10";
-    g.beginPath(); g.ellipse(px, py, 11, 6, a, 0, 7); g.fill();
-  }
-  g.fillStyle = "#bed654";
-  g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill();
-  g.restore();
-}
-
-function rosa(g, x, y, tamanho, giro, creme) {
-  g.save(); g.translate(x, y);
-  const cores = creme
-    ? ["#fae6bc", "#f2d49a", "#e0b878", "#c89858"]
-    : ["#f49696", "#e8788a", "#d45870", "#b03a52"];
-  for (let camada = 4; camada >= 1; camada--) {
-    const raio = tamanho * camada / 4;
-    g.fillStyle = cores[4 - camada];
-    for (let i = 0; i < 8; i++) {
-      const a = giro + i * Math.PI / 4 + camada * 0.4;
-      g.beginPath();
-      g.arc(Math.cos(a)*raio*0.55, Math.sin(a)*raio*0.55, raio*0.62, 0, 7);
-      g.fill();
+    for (let k = 0; k < 16; k++) {
+      const t = k / 15;
+      const local = [Math.cos(a) * 0.34 * t, 0.28 + 0.34 * t, Math.sin(a) * 0.34 * t];
+      const pos = transformar(origem, quadro, local);
+      const cor = t > 0.85 ? [0.64, 0.24, 0.06] : [0.88, 0.89, 0.67];
+      ponto(pos[0], pos[1], pos[2], cor, MAT.estame, atraso + 0.05);
     }
   }
-  g.strokeStyle = creme ? "#926238" : "#802234";
-  g.lineWidth = 5;
-  g.beginPath();
-  for (let i = 0; i <= 60; i++) {
-    const t = i / 60, a = giro + t * Math.PI * 5, r = tamanho * 0.34 * t;
-    const px = Math.cos(a) * r, py = Math.sin(a) * r;
-    i === 0 ? g.moveTo(px, py) : g.lineTo(px, py);
-  }
-  g.stroke();
-  g.restore();
 }
 
-function folha(g, x, y, tamanho, angulo) {
-  g.save(); g.translate(x, y); g.rotate(angulo);
-  const grad = g.createLinearGradient(0, 0, tamanho, 0);
-  grad.addColorStop(0, "#102e1a");
-  grad.addColorStop(1, "#68a04a");
-  g.fillStyle = grad;
-  g.beginPath();
-  g.moveTo(0, 0);
-  g.bezierCurveTo(tamanho*0.4, -tamanho*0.28, tamanho*0.85, -tamanho*0.18, tamanho, 0);
-  g.bezierCurveTo(tamanho*0.85, tamanho*0.18, tamanho*0.4, tamanho*0.28, 0, 0);
-  g.fill();
-  g.restore();
+function rosa3d(eixo, giro, creme, atraso) {
+  const quadro = base(eixo);
+  const origem = [CENTRO[0] + eixo[0]*1.58, CENTRO[1] + eixo[1]*1.58, CENTRO[2] + eixo[2]*1.58];
+  const claro = creme ? [0.98, 0.90, 0.74] : [0.96, 0.59, 0.59];
+  const escuro = creme ? [0.57, 0.38, 0.22] : [0.50, 0.13, 0.20];
+  for (let camada = 0; camada < 17; camada++) {
+    const q = camada / 16;
+    const NS = 14, NU = 16;
+    for (let i = 0; i < NS; i++) {
+      const s = 0.25 + 0.75 * (i / (NS - 1));
+      for (let j = 0; j < NU; j++) {
+        const u = j / (NU - 1) * 2 - 1;
+        const inclinacao = (3 + 62 * Math.pow(q, 1.15)) * Math.PI / 180;
+        const alcance = 0.43 * (0.95 + 0.22 * q);
+        const raio = 0.035 + 0.11 * q + alcance * s * Math.sin(inclinacao) * 0.8;
+        const altura = alcance * s * Math.cos(inclinacao) + 0.06 * (1 - q);
+        const angulo = 2.39996 * camada + u * (1.35 - 0.5 * q) + giro;
+        const local = [Math.cos(angulo) * raio, altura, Math.sin(angulo) * raio];
+        const cor = corMix(escuro, claro, Math.min(1, s * 0.8 + q * 0.25));
+        const pos = transformar(origem, quadro, local);
+        ponto(pos[0], pos[1], pos[2], cor, MAT.rosa, atraso);
+      }
+    }
+  }
 }
 
-function gerarPontos() {
-  const SW = 1080, SH = 1470;
-  const off = document.createElement("canvas");
-  off.width = SW; off.height = SH;
-  const g = off.getContext("2d");
-  const cx = SW / 2;
-
-  // folhas atras das flores
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    folha(g, cx + Math.cos(a) * 300, 430 + Math.sin(a) * 210,
-          230, a + 0.5);
+function folhas3d() {
+  for (let i = 0; i < 26; i++) {
+    const az = (i + rnd() * 0.6) / 26 * Math.PI * 2;
+    const polar = (58 + rnd() * 28) * Math.PI / 180;
+    const eixo = [Math.sin(polar) * Math.sin(az), Math.cos(polar), Math.sin(polar) * Math.cos(az)];
+    const quadro = base(eixo);
+    const origem = [CENTRO[0] + eixo[0]*1.45, CENTRO[1] + eixo[1]*1.45, CENTRO[2] + eixo[2]*1.45];
+    const comprimento = 0.95 + rnd() * 0.3;
+    for (let a = 0; a < 22; a++) {
+      const s = a / 21;
+      for (let b = 0; b < 7; b++) {
+        const u = b / 6 * 2 - 1;
+        const largura = 0.17 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.8)), 0.8);
+        const local = [u * largura, comprimento * s, -0.22 * s * s];
+        const cor = corMix([0.06, 0.18, 0.10], [0.41, 0.62, 0.29], 0.3 + 0.5 * s);
+        const pos = transformar(origem, quadro, local);
+        ponto(pos[0], pos[1], pos[2], cor, MAT.folha, 0.30);
+      }
+    }
   }
-  // papel do buque com dobras
-  const papel = g.createLinearGradient(cx - 500, 0, cx + 500, 0);
-  papel.addColorStop(0, "#96445c");
-  papel.addColorStop(0.35, "#f6a4b8");
-  papel.addColorStop(0.62, "#e888a4");
-  papel.addColorStop(1, "#8c3a52");
-  g.fillStyle = papel;
-  g.beginPath();
-  g.moveTo(cx - 500, 640); g.lineTo(cx + 500, 640);
-  g.lineTo(cx + 100, 1230); g.lineTo(cx - 100, 1230);
-  g.closePath(); g.fill();
-  g.strokeStyle = "rgba(120,40,70,0.45)";
-  g.lineWidth = 5;
-  for (let i = -3; i <= 3; i++) {
-    g.beginPath();
-    g.moveTo(cx + i * 140, 640);
-    g.lineTo(cx + i * 26, 1230);
-    g.stroke();
-  }
-  // base e laco
-  g.fillStyle = "#f0a0b4";
-  g.beginPath(); g.ellipse(cx, 1320, 160, 100, 0, 0, 7); g.fill();
-  g.fillStyle = "#ffeee2";
-  g.beginPath();
-  g.moveTo(cx, 1230); g.lineTo(cx - 165, 1145); g.lineTo(cx - 138, 1285);
-  g.closePath(); g.fill();
-  g.beginPath();
-  g.moveTo(cx, 1230); g.lineTo(cx + 165, 1145); g.lineTo(cx + 138, 1285);
-  g.closePath(); g.fill();
-  g.beginPath(); g.arc(cx, 1230, 34, 0, 7); g.fill();
+}
 
-  // flores: lirios, rosas rosas e rosas creme
-  const flores = [
-    ["rosa", -310, 450, 125, 0], ["lirio", -178, 340, 178, 0],
-    ["rosa", 0, 425, 140, 1], ["lirio", 186, 330, 184, 0],
-    ["rosa", 318, 455, 122, 0], ["lirio", -345, 590, 158, 0],
-    ["lirio", 0, 585, 205, 0], ["lirio", 348, 595, 160, 0],
-    ["rosa", -168, 645, 110, 1], ["rosa", 170, 650, 112, 0],
-    ["rosa", -255, 255, 92, 1], ["rosa", 262, 248, 94, 0]
+function papel3d() {
+  const perfil = [
+    [0.95, -2.55], [0.42, -2.20], [0.36, -2.05], [1.34, -1.05],
+    [2.16, -0.40], [2.76, 0.05], [3.18, 0.30]
   ];
-  flores.forEach((f, i) => {
-    if (f[0] === "lirio") lirio(g, cx + f[1], f[2], f[3], i * 0.7);
-    else rosa(g, cx + f[1], f[2], f[3], i * 0.9, f[4] === 1);
-  });
-
-  const img = g.getImageData(0, 0, SW, SH).data;
-  const dados = [];
-  const passo = 4; // amostragem fina = qualidade alta
-  for (let y = 0; y < SH; y += passo) {
-    for (let x = 0; x < SW; x += passo) {
-      const idx = 4 * (y * SW + x);
-      const a = img[idx + 3];
-      if (a < 40) continue;
-      const tx = (x - cx) / SW;
-      const ty = (y - 640) / SW;
-      // inicio: nuvem girando ao redor, igual a introducao do video
-      const ang = Math.random() * Math.PI * 2;
-      const raio = 0.55 + Math.random() * 0.75;
-      dados.push(
-        tx, ty,                       // alvo
-        Math.cos(ang) * raio, Math.sin(ang) * raio - 0.1, // inicio
-        img[idx] / 255, img[idx+1] / 255, img[idx+2] / 255, // cor
-        // ordem: base primeiro, flores por ultimo
-        Math.min(0.72, Math.max(0, (SH - y) / SH * 0.78)) + Math.random() * 0.08,
-        Math.random() * Math.PI * 2  // fase
-      );
+  for (let camada = 0; camada < 2; camada++) {
+    const cantos = camada === 0 ? 5 : 6;
+    const giro = camada === 0 ? 0.2 : 0.75;
+    const NA = 220, NS = 46;
+    for (let i = 0; i < NS; i++) {
+      const t = i / (NS - 1) * (perfil.length - 1);
+      const k = Math.min(perfil.length - 2, Math.floor(t));
+      const f = t - k;
+      const raioBase = mix(perfil[k][0], perfil[k+1][0], f) * 0.82;
+      const y = mix(perfil[k][1], perfil[k+1][1], f);
+      for (let j = 0; j < NA; j++) {
+        const a = j / NA * Math.PI * 2;
+        const dobra = 1 + 0.07 * Math.sin(a * cantos + giro * 6) +
+                      0.035 * Math.sin(a * cantos * 3 + camada);
+        const raio = raioBase * dobra + camada * 0.05;
+        const luz = 0.45 + 0.55 * Math.max(0, Math.cos(a - 0.7));
+        const cor = corMix([0.59, 0.24, 0.36], [0.96, 0.64, 0.72], luz);
+        ponto(Math.cos(a) * raio, y, Math.sin(a) * raio, cor, MAT.papel, 0.05 + (1 - i / NS) * 0.18);
+      }
     }
   }
-  return new Float32Array(dados);
+  // laco
+  for (const lado of [-1, 1]) {
+    for (let i = 0; i < 700; i++) {
+      const s = rnd(), u = rnd() * 2 - 1;
+      const x = lado * (0.08 + s * 0.72);
+      const y = -2.02 + u * 0.30 * Math.sin(Math.PI * Math.min(1, s + 0.15));
+      const z = 0.42 + 0.16 * Math.sin(s * Math.PI) - Math.abs(u) * 0.08;
+      const cor = corMix([0.69, 0.47, 0.49], [1.0, 0.93, 0.89], rnd());
+      ponto(x, y, z, cor, MAT.laco, 0.16);
+    }
+  }
+  for (let i = 0; i < 260; i++) {
+    const a = rnd() * Math.PI * 2, b = Math.acos(rnd() * 2 - 1);
+    ponto(Math.sin(b) * Math.cos(a) * 0.17, -2.02 + Math.cos(b) * 0.17,
+          0.46 + Math.sin(b) * Math.sin(a) * 0.17,
+          [1.0, 0.93, 0.89], MAT.laco, 0.16);
+  }
 }
 
-// ---------- WebGL ----------
+function borboleta3d() {
+  // pontos das asas; posicao final e voo sao feitos no shader
+  for (const lado of [-1, 1]) {
+    for (let i = 0; i < 900; i++) {
+      const s = Math.pow(rnd(), 0.7);
+      const u = rnd() * 2 - 1;
+      const asaCima = rnd() < 0.58;
+      const x = lado * (0.06 + s * 0.95);
+      const y = asaCima ? 0.18 + u * 0.34 * Math.sin(Math.PI * Math.min(1, s + 0.2))
+                        : -0.28 + u * 0.28 * Math.sin(Math.PI * Math.min(1, s + 0.2));
+      const cor = s > 0.82 ? [0.09, 0.13, 0.33]
+        : corMix([0.47, 0.87, 1.0], [0.10, 0.47, 0.96], s);
+      ponto(x, y, 0, cor, MAT.asa, 0.62);
+    }
+  }
+  for (let i = 0; i < 160; i++) {
+    ponto((rnd() - 0.5) * 0.09, (rnd() - 0.5) * 0.85, 0,
+          [0.08, 0.08, 0.14], MAT.asa, 0.62);
+  }
+}
+
+function gerarBuque() {
+  // lirios em aneis, igual a composicao do video
+  const aneis = [[3, 27, 30], [6, 70, 0]];
+  let indice = 0;
+  for (const [quantidade, polarGraus, giroGraus] of aneis) {
+    for (let k = 0; k < quantidade; k++) {
+      const polar = (polarGraus + (rnd() - 0.5) * 6) * Math.PI / 180;
+      const az = Math.PI * 2 * k / quantidade + (giroGraus + (rnd() - 0.5) * 8) * Math.PI / 180;
+      const eixo = [Math.sin(polar) * Math.sin(az), Math.cos(polar), Math.sin(polar) * Math.cos(az)];
+      lirio3d(eixo, rnd() * Math.PI * 2, 0.42 + indice * 0.018);
+      indice++;
+    }
+  }
+  // rosas preenchendo os espacos
+  let rosas = 0, tentativas = 0;
+  const eixosRosas = [];
+  while (rosas < 11 && tentativas < 400) {
+    tentativas++;
+    const polar = Math.acos(1 - rnd() * 1.15);
+    const az = rnd() * Math.PI * 2;
+    const eixo = [Math.sin(polar) * Math.sin(az), Math.cos(polar), Math.sin(polar) * Math.cos(az)];
+    if (eixosRosas.some(e => e[0]*eixo[0] + e[1]*eixo[1] + e[2]*eixo[2] > Math.cos(0.42))) continue;
+    eixosRosas.push(eixo);
+    rosa3d(eixo, rnd() * Math.PI * 2, rosas % 3 === 0, 0.48 + rosas * 0.016);
+    rosas++;
+  }
+  folhas3d();
+  papel3d();
+  borboleta3d();
+}
+gerarBuque();
+const pontos = new Float32Array(dados);
+const totalPontos = pontos.length / 12;
+
+// ---------------- atlas de letrinhas ----------------
+function criarAtlas() {
+  const linhas = ["~;lily()bloom{}", "ij01", "(;)rose(){}", ";,leaf;leaf()",
+                  ":;wrap=paper[]=", "=-bow()ribbon[]", "\\/fly()morpho{}"];
+  const celula = 32;
+  const atlas = document.createElement("canvas");
+  atlas.width = celula * 8;
+  atlas.height = celula * linhas.length;
+  const g = atlas.getContext("2d");
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, atlas.width, atlas.height);
+  g.fillStyle = "#fff";
+  g.font = "bold 15px monospace";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  linhas.forEach((linha, y) => {
+    for (let x = 0; x < 8; x++) {
+      const trecho = linha.substr((x * 2) % Math.max(1, linha.length - 1), 2);
+      g.fillText(trecho, x * celula + celula / 2, y * celula + celula / 2);
+    }
+  });
+  const textura = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, textura);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return textura;
+}
+
+// ---------------- shaders ----------------
 const vertSrc = `
-attribute vec2 aAlvo;
-attribute vec2 aInicio;
+attribute vec3 aAlvo;
+attribute vec3 aInicio;
 attribute vec3 aCor;
+attribute float aMaterial;
 attribute float aAtraso;
 attribute float aFase;
 uniform float uTempo;
+uniform float uCiclo;
 uniform float uFormacao;
 uniform float uZoom;
-uniform float uEscala;
-uniform vec2 uCentro;
+uniform float uAspecto;
 uniform float uTamanho;
 varying vec3 vCor;
+varying float vMaterial;
 varying float vBrilho;
+varying float vFase;
 float suave(float t){ t = clamp(t, 0.0, 1.0); return t*t*(3.0-2.0*t); }
 void main(){
-  float entra = suave((uFormacao - aAtraso) / 0.26);
-  // giro da nuvem durante a formacao
-  float giro = (1.0 - entra) * 2.2;
+  float entra = suave((uFormacao - aAtraso) / 0.24);
+  vec3 pos = mix(aInicio, aAlvo, entra);
+
+  if (aMaterial > 5.5) {
+    // borboleta: surge quando o buque esta quase pronto e voa em volta
+    float surge = suave((uCiclo - 4.2) / 1.2);
+    float bater = sin(uTempo * 17.0) * 0.85;
+    vec3 asa = aAlvo;
+    asa.z += abs(asa.x) * bater;
+    float ang = uTempo * 0.55;
+    vec3 centro = vec3(cos(ang) * 2.45, 1.55 + sin(uTempo * 1.7) * 0.55, sin(ang) * 2.45);
+    pos = centro + asa * 0.85 * surge;
+    entra = surge;
+  } else {
+    // desabrochar: flores abrem pra fora do centro
+    float desabrocha = suave((uCiclo - 3.0) / 7.0);
+    if (aAlvo.y > 0.1) {
+      vec3 centro = vec3(0.0, 0.55, 0.0);
+      pos = centro + (pos - centro) * (0.72 + 0.28 * desabrocha);
+    }
+  }
+
+  // camera: giro continuo + inclinacao, igual ao video
+  float giro = uTempo * 0.42;
   float c = cos(giro), s = sin(giro);
-  vec2 inicio = mat2(c, -s, s, c) * aInicio;
-  vec2 pos = mix(inicio, aAlvo, entra);
-  // respiracao suave depois de pronto
-  pos += vec2(sin(uTempo*1.3 + aFase), cos(uTempo*1.1 + aFase)) * 0.0016 * entra;
-  vec2 tela = uCentro + pos * uEscala * uZoom;
-  gl_Position = vec4(tela.x * 2.0 - 1.0, 1.0 - tela.y * 2.0, 0.0, 1.0);
-  float brilho = 0.82 + 0.18 * sin(uTempo * 2.4 + aFase);
-  vBrilho = brilho * entra;
+  pos = vec3(c * pos.x + s * pos.z, pos.y, -s * pos.x + c * pos.z);
+  float inclina = 0.52;
+  float ci = cos(inclina), si = sin(inclina);
+  pos = vec3(pos.x, ci * pos.y - si * pos.z, si * pos.y + ci * pos.z);
+
+  float distancia = 11.5;
+  float perspectiva = distancia / (distancia - pos.z);
+  vec2 tela = vec2(pos.x / uAspecto, pos.y + 0.55) * 0.30 * perspectiva * uZoom;
+  gl_Position = vec4(tela, 0.0, 1.0);
+  gl_PointSize = uTamanho * perspectiva * uZoom * (0.7 + 0.5 * entra);
   vCor = aCor;
-  gl_PointSize = uTamanho * uZoom * (0.75 + 0.45 * entra);
+  vMaterial = aMaterial;
+  vFase = aFase;
+  vBrilho = (0.78 + 0.22 * sin(uTempo * 2.4 + aFase)) * entra;
 }`;
 const fragSrc = `
 precision mediump float;
+uniform sampler2D uAtlas;
 varying vec3 vCor;
+varying float vMaterial;
 varying float vBrilho;
+varying float vFase;
 void main(){
-  vec2 d = gl_PointCoord - 0.5;
-  float dist = length(d);
-  if (dist > 0.5) discard;
-  float alfa = smoothstep(0.5, 0.18, dist);
-  gl_FragColor = vec4(vCor * vBrilho * 1.22, alfa);
+  float coluna = floor(mod(vFase * 7.0, 8.0));
+  vec2 uv = vec2((coluna + gl_PointCoord.x) / 8.0,
+                 (vMaterial + gl_PointCoord.y) / 7.0);
+  float letra = texture2D(uAtlas, uv).r;
+  if (letra < 0.08) discard;
+  gl_FragColor = vec4(vCor * vBrilho * 1.25, letra);
 }`;
 
 function compilar(tipo, src) {
@@ -263,33 +390,32 @@ gl.attachShader(prog, compilar(gl.VERTEX_SHADER, vertSrc));
 gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, fragSrc));
 gl.linkProgram(prog);
 gl.useProgram(prog);
+criarAtlas();
 
-const pontos = gerarPontos();
-const totalPontos = pontos.length / 9;
 const buffer = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
 gl.bufferData(gl.ARRAY_BUFFER, pontos, gl.STATIC_DRAW);
-
-const passoBytes = 9 * 4;
+const passoBytes = 12 * 4;
 function atributo(nome, tamanho, desloc) {
   const loc = gl.getAttribLocation(prog, nome);
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, tamanho, gl.FLOAT, false, passoBytes, desloc * 4);
 }
-atributo("aAlvo", 2, 0);
-atributo("aInicio", 2, 2);
-atributo("aCor", 3, 4);
-atributo("aAtraso", 1, 7);
-atributo("aFase", 1, 8);
+atributo("aAlvo", 3, 0);
+atributo("aInicio", 3, 3);
+atributo("aCor", 3, 6);
+atributo("aMaterial", 1, 9);
+atributo("aAtraso", 1, 10);
+atributo("aFase", 1, 11);
 
 const uni = {};
-for (const nome of ["uTempo","uFormacao","uZoom","uEscala","uCentro","uTamanho"]) {
+for (const nome of ["uTempo","uCiclo","uFormacao","uZoom","uAspecto","uTamanho"]) {
   uni[nome] = gl.getUniformLocation(prog, nome);
 }
 gl.enable(gl.BLEND);
 gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-// ---------- HUD: borboletas, codigo, informacoes ----------
+// ---------------- HUD ----------------
 const codigo = [
   "def build_lily(points, axis, light):",
   "    petals = 6",
@@ -318,35 +444,6 @@ const codigo = [
   "    camera.zoom(flower_center)",
   "    # feito com carinho"
 ];
-
-function borboleta(x, y, tamanho, bater) {
-  const abertura = 0.35 + 0.65 * Math.abs(Math.sin(bater));
-  hctx.save();
-  hctx.translate(x, y);
-  for (const lado of [-1, 1]) {
-    hctx.fillStyle = "#1a78f6";
-    hctx.beginPath();
-    hctx.ellipse(lado * tamanho * 0.5 * abertura, -tamanho * 0.35,
-                 tamanho * 0.52 * abertura, tamanho * 0.42, lado * -0.5, 0, 7);
-    hctx.fill();
-    hctx.fillStyle = "#78deff";
-    hctx.beginPath();
-    hctx.ellipse(lado * tamanho * 0.45 * abertura, -tamanho * 0.42,
-                 tamanho * 0.30 * abertura, tamanho * 0.22, lado * -0.5, 0, 7);
-    hctx.fill();
-    hctx.fillStyle = "#162254";
-    hctx.beginPath();
-    hctx.ellipse(lado * tamanho * 0.42 * abertura, tamanho * 0.30,
-                 tamanho * 0.42 * abertura, tamanho * 0.34, lado * 0.5, 0, 7);
-    hctx.fill();
-  }
-  hctx.fillStyle = "#191928";
-  hctx.beginPath();
-  hctx.ellipse(0, 0, tamanho * 0.09, tamanho * 0.55, 0, 0, 7);
-  hctx.fill();
-  hctx.restore();
-}
-
 function suaveJS(t) {
   t = Math.max(0, Math.min(1, t));
   return t * t * (3 - 2 * t);
@@ -359,38 +456,23 @@ function desenhar() {
   const tempo = (performance.now() - inicio) / 1000;
   const ciclo = tempo % 16;
   const formacao = suaveJS(ciclo / 5.2);
-
   let zoom = 1;
-  if (ciclo > 6 && ciclo <= 9.5) zoom = 1 + (ciclo - 6) / 3.5 * 1.35;
-  else if (ciclo > 9.5 && ciclo <= 12) zoom = 2.35;
-  else if (ciclo > 12 && ciclo <= 14.5) zoom = 2.35 - (ciclo - 12) / 2.5 * 1.35;
+  if (ciclo > 6 && ciclo <= 9.5) zoom = 1 + (ciclo - 6) / 3.5 * 1.3;
+  else if (ciclo > 9.5 && ciclo <= 12) zoom = 2.3;
+  else if (ciclo > 12 && ciclo <= 14.5) zoom = 2.3 - (ciclo - 12) / 2.5 * 1.3;
 
   gl.clearColor(0.02, 0.02, 0.02, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.uniform1f(uni.uTempo, tempo);
+  gl.uniform1f(uni.uCiclo, ciclo);
   gl.uniform1f(uni.uFormacao, formacao);
   gl.uniform1f(uni.uZoom, zoom);
-  gl.uniform1f(uni.uEscala, Math.min(W, H) * 1.04 / W);
-  gl.uniform2f(uni.uCentro, 0.5, 0.31);
-  gl.uniform1f(uni.uTamanho, Math.max(3.2, Math.min(W, H) * 0.011) * DPR);
+  gl.uniform1f(uni.uAspecto, W / H);
+  gl.uniform1f(uni.uTamanho, Math.max(9, Math.min(W, H) * 0.030) * DPR);
   gl.drawArrays(gl.POINTS, 0, totalPontos);
 
-  // HUD
   hctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   hctx.clearRect(0, 0, W, H);
-
-  // borboletas so quando o buque esta quase pronto
-  const borboletas = suaveJS((ciclo - 4.2) / 1.2);
-  if (borboletas > 0) {
-    for (const [raio, velocidade, fase] of [[0.40, 0.55, 0], [0.47, -0.42, 3.1]]) {
-      const a = tempo * velocidade + fase;
-      borboleta(W / 2 + Math.cos(a) * W * raio,
-                H * 0.22 + Math.sin(a * 1.6) * H * 0.15,
-                Math.min(W, H) * 0.10 * borboletas, tempo * 16 + fase);
-    }
-  }
-
-  // informacoes
   quadros++;
   if (performance.now() - ultimoFps > 500) {
     fps = Math.round(quadros * 1000 / (performance.now() - ultimoFps));
@@ -407,7 +489,6 @@ function desenhar() {
   hctx.textAlign = "right";
   hctx.fillText("$ py buque.py\nrunning " + fps + " fps", W - 14, H * 0.655);
 
-  // codigo rolando embaixo
   const base = H * 0.68;
   hctx.fillStyle = "#000";
   hctx.fillRect(0, base, W, H - base);
@@ -424,7 +505,6 @@ function desenhar() {
       : /^\s*(def|for|while|return)/.test(linha) ? "#a0cdff" : "#d2d2e1";
     hctx.fillText(linha, 62, y);
   }
-
   requestAnimationFrame(desenhar);
 }
 desenhar();
