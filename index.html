@@ -268,13 +268,6 @@ function gerarBuque() {
   }
   borboleta3d(MAT.asa);
   borboleta3d(MAT.asa2);
-  // estrelas no fundo
-  for (let i = 0; i < 420; i++) {
-    const a = rnd() * Math.PI * 2;
-    const raioEstrela = 3.2 + rnd() * 2.8;
-    ponto(Math.cos(a) * raioEstrela, -2.6 + rnd() * 6.4, -3.5 - rnd() * 2,
-          [0.85, 0.88, 1.0], MAT.estrela, 0);
-  }
 }
 gerarBuque();
 const pontos = new Float32Array(dados);
