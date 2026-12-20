@@ -329,12 +329,15 @@ void main(){
   if (aMaterial > 5.5) {
     // borboleta: surge quando o buque esta quase pronto e voa em volta
     float surge = suave((uCiclo - 4.2) / 1.2);
-    float bater = sin(uTempo * 17.0) * 0.85;
+    float bater = sin(uTempo * 17.0) * 0.95;
     vec3 asa = aAlvo;
     asa.z += abs(asa.x) * bater;
-    float ang = uTempo * 0.55;
-    vec3 centro = vec3(cos(ang) * 2.45, 1.55 + sin(uTempo * 1.7) * 0.55, sin(ang) * 2.45);
-    pos = centro + asa * 0.85 * surge;
+    // borboleta grande girando em volta do buque, sempre de frente pro voo
+    float ang = uTempo * 0.75;
+    float ca = cos(-ang), sa = sin(-ang);
+    asa = vec3(ca * asa.x + sa * asa.z, asa.y, -sa * asa.x + ca * asa.z);
+    vec3 centro = vec3(cos(ang) * 2.55, 1.35 + sin(uTempo * 1.7) * 0.65, sin(ang) * 2.55);
+    pos = centro + asa * 1.45 * surge;
     entra = surge;
   } else {
     // desabrochar: flores abrem pra fora do centro
@@ -346,7 +349,7 @@ void main(){
   }
 
   // camera: giro continuo + inclinacao, igual ao video
-  float giro = uTempo * 0.42;
+  float giro = uTempo * 0.68;
   float c = cos(giro), s = sin(giro);
   pos = vec3(c * pos.x + s * pos.z, pos.y, -s * pos.x + c * pos.z);
   float inclina = 0.52;
