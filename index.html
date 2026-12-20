@@ -336,6 +336,10 @@ void main(){
 
   if (aMaterial > 7.5) {
     pos = aAlvo;
+    // quando o buque surge todo, as estrelas comecam a cair
+    float queda = max(0.0, uCiclo - 6.5);
+    pos.y = mod(aAlvo.y + 2.6 - queda * (0.55 + 0.35 * fract(aFase)), 6.4) - 2.6;
+    pos.x += sin(uTempo * 0.9 + aFase) * 0.12;
     entra = 1.0;
   } else if (aMaterial > 5.5) {
     // borboleta: surge quando o buque esta quase pronto e voa em volta
