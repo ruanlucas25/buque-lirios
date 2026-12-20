@@ -157,7 +157,7 @@ function folhas3d() {
     const eixo = [Math.sin(polar) * Math.sin(az), Math.cos(polar), Math.sin(polar) * Math.cos(az)];
     const quadro = base(eixo);
     const origem = [CENTRO[0] + eixo[0]*1.45, CENTRO[1] + eixo[1]*1.45, CENTRO[2] + eixo[2]*1.45];
-    const comprimento = 0.95 + rnd() * 0.3;
+    const comprimento = 0.70 + rnd() * 0.22;
     for (let a = 0; a < 30; a++) {
       const s = a / 21;
       for (let b = 0; b < 9; b++) {
@@ -185,7 +185,7 @@ function papel3d() {
       const t = i / (NS - 1) * (perfil.length - 1);
       const k = Math.min(perfil.length - 2, Math.floor(t));
       const f = t - k;
-      const raioBase = mix(perfil[k][0], perfil[k+1][0], f) * 0.82;
+      const raioBase = mix(perfil[k][0], perfil[k+1][0], f) * 0.52;
       const y = mix(perfil[k][1], perfil[k+1][1], f);
       for (let j = 0; j < NA; j++) {
         const a = j / NA * Math.PI * 2;
@@ -239,6 +239,8 @@ function borboleta3d() {
 }
 
 function gerarBuque() {
+  papel3d();
+  folhas3d();
   // lirios em aneis, igual a composicao do video
   const aneis = [[3, 27, 30], [6, 70, 0]];
   let indice = 0;
@@ -264,8 +266,6 @@ function gerarBuque() {
     rosa3d(eixo, rnd() * Math.PI * 2, rosas % 3 === 0, 0.52 + rosas * 0.018);
     rosas++;
   }
-  folhas3d();
-  papel3d();
   borboleta3d();
 }
 gerarBuque();
@@ -352,13 +352,13 @@ void main(){
   float giro = uTempo * 0.68;
   float c = cos(giro), s = sin(giro);
   pos = vec3(c * pos.x + s * pos.z, pos.y, -s * pos.x + c * pos.z);
-  float inclina = 0.52;
+  float inclina = 0.30;
   float ci = cos(inclina), si = sin(inclina);
   pos = vec3(pos.x, ci * pos.y - si * pos.z, si * pos.y + ci * pos.z);
 
   float distancia = 11.5;
   float perspectiva = distancia / (distancia - pos.z);
-  vec2 tela = vec2(pos.x / uAspecto, pos.y + 0.55) * 0.345 * perspectiva * uZoom;
+  vec2 tela = vec2(pos.x / uAspecto, pos.y + 0.55) * 0.265 * perspectiva * uZoom;
   gl_Position = vec4(tela, 0.0, 1.0);
   gl_PointSize = uTamanho * perspectiva * uZoom * (0.7 + 0.5 * entra);
   vCor = aCor;
