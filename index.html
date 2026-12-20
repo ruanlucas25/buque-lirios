@@ -48,7 +48,7 @@ function mix(a, b, t) { return a + (b - a) * t; }
 function corMix(c1, c2, t) {
   return [mix(c1[0], c2[0], t), mix(c1[1], c2[1], t), mix(c1[2], c2[2], t)];
 }
-const MAT = { lirio:0, estame:1, rosa:2, folha:3, papel:4, laco:5, asa:6 };
+const MAT = { lirio:0, estame:1, rosa:2, folha:3, papel:4, laco:5, asa:6, asa2:7, estrela:8 };
 
 function ponto(x, y, z, cor, material, atraso) {
   const ang = rnd() * Math.PI * 2;
@@ -90,12 +90,12 @@ function lirio3d(eixo, giro, atraso) {
   const branco = [1.0, 0.98, 0.99], rosa = [0.99, 0.55, 0.78], forte = [0.85, 0.08, 0.42];
   for (let p = 0; p < 6; p++) {
     const angPetala = giro + p * Math.PI / 3;
-    const NS = 34, NU = 17;
+    const NS = 44, NU = 21;
     for (let i = 0; i < NS; i++) {
       const s = i / (NS - 1);
       for (let j = 0; j < NU; j++) {
         const u = j / (NU - 1) * 2 - 1;
-        const largura = 0.27 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.8)), 0.8);
+        const largura = 0.23 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.8)), 0.8);
         const alcance = 1.08 * s;
         const abre = 0.32 + 0.68 * s;
         const local = [
@@ -114,8 +114,8 @@ function lirio3d(eixo, giro, atraso) {
   // estames
   for (let i = 0; i < 6; i++) {
     const a = giro + i * Math.PI / 3 + 0.5;
-    for (let k = 0; k < 16; k++) {
-      const t = k / 15;
+    for (let k = 0; k < 24; k++) {
+      const t = k / 23;
       const local = [Math.cos(a) * 0.34 * t, 0.28 + 0.34 * t, Math.sin(a) * 0.34 * t];
       const pos = transformar(origem, quadro, local);
       const cor = t > 0.85 ? [0.64, 0.24, 0.06] : [0.88, 0.89, 0.67];
@@ -217,7 +217,7 @@ function papel3d() {
   }
 }
 
-function borboleta3d() {
+function borboleta3d(material) {
   // pontos das asas; posicao final e voo sao feitos no shader
   for (const lado of [-1, 1]) {
     for (let i = 0; i < 900; i++) {
@@ -229,12 +229,12 @@ function borboleta3d() {
                         : -0.28 + u * 0.28 * Math.sin(Math.PI * Math.min(1, s + 0.2));
       const cor = s > 0.82 ? [0.09, 0.13, 0.33]
         : corMix([0.47, 0.87, 1.0], [0.10, 0.47, 0.96], s);
-      ponto(x, y, 0, cor, MAT.asa, 0.62);
+      ponto(x, y, 0, cor, material, 0.62);
     }
   }
   for (let i = 0; i < 160; i++) {
     ponto((rnd() - 0.5) * 0.09, (rnd() - 0.5) * 0.85, 0,
-          [0.08, 0.08, 0.14], MAT.asa, 0.62);
+          [0.08, 0.08, 0.14], material, 0.62);
   }
 }
 
@@ -266,7 +266,15 @@ function gerarBuque() {
     rosa3d(eixo, rnd() * Math.PI * 2, rosas % 3 === 0, 0.52 + rosas * 0.018);
     rosas++;
   }
-  borboleta3d();
+  borboleta3d(MAT.asa);
+  borboleta3d(MAT.asa2);
+  // estrelas no fundo
+  for (let i = 0; i < 420; i++) {
+    const a = rnd() * Math.PI * 2;
+    const raioEstrela = 3.2 + rnd() * 2.8;
+    ponto(Math.cos(a) * raioEstrela, -2.6 + rnd() * 6.4, -3.5 - rnd() * 2,
+          [0.85, 0.88, 1.0], MAT.estrela, 0);
+  }
 }
 gerarBuque();
 const pontos = new Float32Array(dados);
@@ -326,17 +334,20 @@ void main(){
   float entra = suave((uFormacao - aAtraso) / 0.24);
   vec3 pos = mix(aInicio, aAlvo, entra);
 
-  if (aMaterial > 5.5) {
+  if (aMaterial > 7.5) {
+    pos = aAlvo;
+    entra = 1.0;
+  } else if (aMaterial > 5.5) {
     // borboleta: surge quando o buque esta quase pronto e voa em volta
     float surge = suave((uCiclo - 5.2) / 1.5);
     float bater = sin(uTempo * 17.0) * 0.95;
     vec3 asa = aAlvo;
     asa.z += abs(asa.x) * bater;
     // borboleta grande girando em volta do buque, sempre de frente pro voo
-    float ang = uTempo * 0.75;
+    float ang = uTempo * 0.75 + (aMaterial > 6.5 ? 3.14159 : 0.0);
     float ca = cos(-ang), sa = sin(-ang);
     asa = vec3(ca * asa.x + sa * asa.z, asa.y, -sa * asa.x + ca * asa.z);
-    vec3 centro = vec3(cos(ang) * 2.75, 1.15 + sin(uTempo * 1.7) * 0.75, sin(ang) * 2.75);
+    vec3 centro = vec3(cos(ang) * 2.75, 1.15 + sin(uTempo * 1.7 + (aMaterial > 6.5 ? 2.2 : 0.0)) * 0.75, sin(ang) * 2.75);
     pos = centro + asa * 1.45 * surge;
     entra = surge;
   } else {
@@ -362,9 +373,10 @@ void main(){
   gl_Position = vec4(tela, 0.0, 1.0);
   gl_PointSize = uTamanho * perspectiva * uZoom * (0.7 + 0.5 * entra);
   vCor = aCor;
-  vMaterial = aMaterial;
+  vMaterial = min(aMaterial, 6.0);
   vFase = aFase;
   vBrilho = (0.78 + 0.22 * sin(uTempo * 2.4 + aFase)) * entra;
+  if (aMaterial > 7.5) vBrilho = 0.45 + 0.55 * abs(sin(uTempo * 1.8 + aFase * 3.0));
 }`;
 const fragSrc = `
 precision mediump float;
