@@ -338,21 +338,20 @@ void main(){
     pos = aAlvo;
     // quando o buque surge todo, as estrelas comecam a cair
     float queda = max(0.0, uCiclo - 6.5);
-    pos.y = mod(aAlvo.y + 2.6 - queda * (0.55 + 0.35 * fract(aFase)), 6.4) - 2.6;
+    pos.y = mod(aAlvo.y + 2.6 - queda * (1.15 + 0.65 * fract(aFase)), 6.4) - 2.6;
     pos.x += sin(uTempo * 0.9 + aFase) * 0.12;
     entra = 1.0;
   } else if (aMaterial > 5.5) {
     // borboleta: surge quando o buque esta quase pronto e voa em volta
     float surge = suave((uCiclo - 5.2) / 1.5);
-    float bater = sin(uTempo * 17.0) * 0.95;
+    float bater = sin(uTempo * 13.0) * 0.45;
     vec3 asa = aAlvo;
     asa.z += abs(asa.x) * bater;
     // borboleta grande girando em volta do buque, sempre de frente pro voo
     float ang = uTempo * 0.75 + (aMaterial > 6.5 ? 3.14159 : 0.0);
-    float ca = cos(-ang), sa = sin(-ang);
-    asa = vec3(ca * asa.x + sa * asa.z, asa.y, -sa * asa.x + ca * asa.z);
+    // asas sempre abertas de frente pra camera, as duas visiveis
     vec3 centro = vec3(cos(ang) * 2.75, 1.15 + sin(uTempo * 1.7 + (aMaterial > 6.5 ? 2.2 : 0.0)) * 0.75, sin(ang) * 2.75);
-    pos = centro + asa * 1.45 * surge;
+    pos = centro + asa * 1.55 * surge;
     entra = surge;
   } else {
     // desabrochar: flores abrem pra fora do centro
@@ -376,11 +375,12 @@ void main(){
   vec2 tela = vec2(pos.x / uAspecto, pos.y + 0.55) * 0.235 * perspectiva * uZoom;
   gl_Position = vec4(tela, 0.0, 1.0);
   gl_PointSize = uTamanho * perspectiva * uZoom * (0.7 + 0.5 * entra);
+  if (aMaterial > 7.5) gl_PointSize *= 1.7;
   vCor = aCor;
   vMaterial = min(aMaterial, 6.0);
   vFase = aFase;
   vBrilho = (0.78 + 0.22 * sin(uTempo * 2.4 + aFase)) * entra;
-  if (aMaterial > 7.5) vBrilho = 0.45 + 0.55 * abs(sin(uTempo * 1.8 + aFase * 3.0));
+  if (aMaterial > 7.5) vBrilho = 0.85 + 0.6 * abs(sin(uTempo * 2.6 + aFase * 3.0));
 }`;
 const fragSrc = `
 precision mediump float;
