@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Buque ASCII</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+</head>
+<body>
+<script>
+// Buque de lirios ASCII se formando - Acode / p5.js
+// Particulas de letrinhas formam a base, o papel e as flores,
+// borboletas azuis voando, zoom no lirio do meio e codigo embaixo.
+
+let pontos = [];
+let letras = " .:-=+*#%@";
+let codigo = [
+  "def build_lily(points, axis, light):",
+  "    petals = 6",
+  "    for k in range(petals):",
+  "        angle = k * TAU / petals",
+  "        petal = curve(angle, 1.60)",
+  "        points.add(petal, PINK)",
+  "    stamens = orange_dots(6)",
+  "    return points",
+  "",
+  "def build_rose(points, spin):",
+  "    for q in np.linspace(0, 1, 220):",
+  "        radius = 0.05 + 0.40 * q",
+  "        height = 0.11 * curve(q)",
+  "        color = mix(DARK, LIGHT, q)",
+  "        points.add(spiral(q), color)",
+  "",
+  "bouquet = wrap_paper(PINK)",
+  "for flower in lilies + roses:",
+  "    bouquet.add(flower)",
+  "butterflies = [blue(), blue()]",
+  "",
+  "while True:",
+  "    particles.converge(bouquet)",
+  "    butterflies.fly_around()",
+  "    camera.zoom(flower_center)",
+  "    # feito com carinho"
+];
+
+function suave(t) {
+  t = constrain(t, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function petala(g, tamanho, cor) {
+  g.fill(cor);
+  g.stroke(255, 235, 245, 200);
+  g.strokeWeight(2);
+  g.beginShape();
+  g.vertex(0, 0);
+  g.bezierVertex(tamanho * 0.35, -tamanho * 0.34,
+                 tamanho * 0.85, -tamanho * 0.30, tamanho, 0);
+  g.bezierVertex(tamanho * 0.85, tamanho * 0.30,
+                 tamanho * 0.35, tamanho * 0.34, 0, 0);
+  g.endShape(CLOSE);
+  g.stroke(190, 40, 105);
+  g.line(0, 0, tamanho * 0.82, 0);
+}
+
+function lirio(g, x, y, tamanho, giro) {
+  g.push();
+  g.translate(x, y);
+  for (let i = 0; i < 6; i++) {
+    g.push();
+    g.rotate(giro + i * PI / 3);
+    petala(g, tamanho, i % 2 === 0 ? color(245, 105, 165) : color(252, 165, 200));
+    g.pop();
+  }
+  g.noStroke();
+  g.fill(200, 45, 110);
+  randomSeed(11);
+  for (let i = 0; i < 30; i++) {
+    let a = random(TWO_PI), r = random(tamanho * 0.25, tamanho * 0.8);
+    g.circle(cos(a) * r, sin(a) * r, 5);
+  }
+  for (let i = 0; i < 6; i++) {
+    let a = giro + i * PI / 3 + 0.5;
+    let px = cos(a) * tamanho * 0.42, py = sin(a) * tamanho * 0.42;
+    g.stroke(240, 245, 210);
+    g.strokeWeight(4);
+    g.line(0, 0, px, py);
+    g.noStroke();
+    g.fill(235, 110, 25);
+    g.ellipse(px, py, 20, 11);
+  }
+  g.fill(250, 240, 200);
+  g.circle(0, 0, 16);
+  g.pop();
+}
+
+function rosa(g, x, y, tamanho, giro) {
+  g.push();
+  g.translate(x, y);
+  let cores = [color(228, 160, 165), color(205, 125, 135),
+               color(180, 95, 105), color(150, 70, 80)];
+  for (let camada = 4; camada >= 1; camada--) {
+    let raio = tamanho * camada / 4;
+    g.fill(cores[4 - camada]);
+    g.noStroke();
+    for (let i = 0; i < 7; i++) {
+      let a = giro + i * TWO_PI / 7 + camada * 0.4;
+      g.circle(cos(a) * raio * 0.55, sin(a) * raio * 0.55, raio * 1.24);
+    }
+  }
+  g.noFill();
+  g.stroke(120, 45, 60);
+  g.strokeWeight(5);
+  g.beginShape();
+  for (let i = 0; i <= 40; i++) {
+    let t = i / 40, a = giro + t * 5 * PI, r = tamanho * 0.34 * t;
+    g.vertex(cos(a) * r, sin(a) * r);
+  }
+  g.endShape();
+  g.pop();
+}
+
+function gerarPontos() {
+  let W = 720, H = 980;
+  let g = createGraphics(W, H);
+  g.pixelDensity(1);
+  g.background(0, 0, 0, 0);
+  let cx = W / 2;
+
+  // papel do buque
+  g.noStroke();
+  g.fill(198, 132, 155);
+  g.quad(cx - 330, 430, cx + 330, 430, cx + 68, 820, cx - 68, 820);
+  g.fill(222, 160, 178);
+  g.triangle(cx - 330, 430, cx, 500, cx - 68, 820);
+  g.fill(178, 108, 132);
+  randomSeed(3);
+  for (let i = 0; i < 900; i++) {
+    let t = random(), y = lerp(430, 820, t);
+    let meia = lerp(330, 68, t);
+    g.circle(cx + random(-meia, meia), y, 4);
+  }
+  // base e lacinho
+  g.fill(235, 150, 175);
+  g.ellipse(cx, 880, 210, 130);
+  g.fill(250, 248, 250);
+  g.triangle(cx, 820, cx - 110, 765, cx - 92, 858);
+  g.triangle(cx, 820, cx + 110, 765, cx + 92, 858);
+  g.circle(cx, 820, 42);
+
+  // flores
+  let flores = [
+    ["rosa", -205, 300, 82], ["lirio", -118, 228, 118],
+    ["rosa", 0, 282, 92], ["lirio", 124, 220, 122],
+    ["rosa", 212, 302, 80], ["lirio", -228, 392, 104],
+    ["lirio", 0, 388, 136], ["lirio", 230, 394, 106],
+    ["rosa", -110, 428, 72], ["rosa", 112, 432, 74]
+  ];
+  for (let i = 0; i < flores.length; i++) {
+    let [tipo, dx, dy, tam] = flores[i];
+    if (tipo === "lirio") lirio(g, cx + dx, dy, tam, i * 0.7);
+    else rosa(g, cx + dx, dy, tam, i * 0.9);
+  }
+
+  // transforma o desenho em milhares de letrinhas
+  g.loadPixels();
+  let passo = 7;
+  for (let y = 0; y < H; y += passo) {
+    for (let x = 0; x < W; x += passo) {
+      let idx = 4 * (y * W + x);
+      let r = g.pixels[idx], gr = g.pixels[idx + 1],
+          b = g.pixels[idx + 2], a = g.pixels[idx + 3];
+      if (a < 40) continue;
+      pontos.push({
+        alvoX: (x - cx) / W,
+        alvoY: (y - 430) / W,
+        inicioX: random(-0.9, 0.9),
+        inicioY: random(-0.9, 0.7),
+        cor: [r, gr, b],
+        brilho: (r + gr + b) / 765,
+        // base forma primeiro, flores por ultimo, igual ao video
+        atraso: map(y, H, 80, 0, 0.62) + random(0.10),
+        fase: random(TWO_PI)
+      });
+    }
+  }
+  g.remove();
+}
+
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  pixelDensity(1);
+  textFont("monospace");
+  gerarPontos();
+}
+
+function borboleta(x, y, tamanho, bater) {
+  let abertura = 0.35 + 0.65 * abs(sin(bater));
+  push();
+  translate(x, y);
+  noStroke();
+  for (let lado of [-1, 1]) {
+    fill(35, 140, 255);
+    ellipse(lado * tamanho * 0.5 * abertura, -tamanho * 0.35,
+            tamanho * abertura, tamanho * 0.78);
+    fill(20, 95, 220);
+    ellipse(lado * tamanho * 0.42 * abertura, tamanho * 0.28,
+            tamanho * 0.8 * abertura, tamanho * 0.62);
+    fill(170, 225, 255);
+    circle(lado * tamanho * 0.55 * abertura, -tamanho * 0.38, 7);
+  }
+  fill(25, 25, 40);
+  ellipse(0, 0, 8, tamanho * 1.05);
+  pop();
+}
+
+function draw() {
+  background(0);
+  let tempo = millis() / 1000;
+  let ciclo = tempo % 16;
+  let formacao = suave(ciclo / 5.2);
+
+  let zoom = 1;
+  if (ciclo > 6 && ciclo <= 9.5) zoom = 1 + (ciclo - 6) / 3.5 * 1.35;
+  else if (ciclo > 9.5 && ciclo <= 12) zoom = 2.35;
+  else if (ciclo > 12 && ciclo <= 14.5) zoom = 2.35 - (ciclo - 12) / 2.5 * 1.35;
+
+  let cx = width / 2;
+  let cy = height * 0.31;
+  let escala = min(width, height) * 1.02 * zoom;
+
+  // poeira de particulas ao redor
+  noStroke();
+  randomSeed(5);
+  fill(170);
+  for (let i = 0; i < 160; i++) {
+    circle(random(width), random(height * 0.66), 1.8);
+  }
+
+  // buque de letrinhas se formando
+  textAlign(CENTER, CENTER);
+  textSize(max(6, min(width, height) * 0.019 * zoom));
+  for (let p of pontos) {
+    let entra = suave((formacao - p.atraso) / 0.30);
+    if (entra <= 0) continue;
+    let x = lerp(p.inicioX, p.alvoX, entra);
+    let y = lerp(p.inicioY, p.alvoY, entra);
+    let brilho = p.brilho * (0.8 + 0.2 * sin(tempo * 2.4 + p.fase));
+    let letra = letras[floor(constrain(brilho, 0, 0.99) * letras.length)];
+    fill(p.cor[0], p.cor[1], p.cor[2]);
+    text(letra, cx + x * escala, cy + y * escala);
+  }
+
+  // borboletas azuis: so aparecem quando o buque esta quase pronto
+  let borboletas = suave((ciclo - 4.2) / 1.2);
+  if (borboletas > 0) {
+    for (let [raio, velocidade, fase] of [[0.40, 0.55, 0], [0.47, -0.42, 3.1]]) {
+      let a = tempo * velocidade + fase;
+      borboleta(cx + cos(a) * width * raio,
+                height * 0.22 + sin(a * 1.6) * height * 0.15,
+                min(width, height) * 0.085 * borboletas, tempo * 16 + fase);
+    }
+  }
+
+  // assinatura e codigo rolando embaixo
+  let base = height * 0.68;
+  fill(0);
+  rect(0, base, width, height - base);
+  fill(235);
+  textAlign(LEFT, TOP);
+  textSize(17);
+
+  let deslocamento = (tempo * 30) % (codigo.length * 24);
+  textSize(13);
+  for (let i = 0; i < codigo.length * 2; i++) {
+    let y = base + 44 + i * 24 - deslocamento;
+    if (y < base + 36 || y > height - 20) continue;
+    let linha = codigo[i % codigo.length];
+    fill(115, 115, 135);
+    text(315 + (i % codigo.length), 16, y);
+    if (linha.includes("carinho")) fill(255, 175, 200);
+    else if (/^\s*(def|for|while|return)/.test(linha)) fill(160, 205, 255);
+    else fill(210, 210, 225);
+    text(linha, 62, y);
+  }
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+}
+</script>
+</body>
+</html>
